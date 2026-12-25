@@ -173,6 +173,15 @@ def test_other_apps(icons):
             before = cache.stat().st_mtime_ns
             paletti.recolor_other_apps(theme, "#e6e6e6", 0.0, grayscale=True)
             assert cache.stat().st_mtime_ns == before  # nothing changed, cache left alone
+        # An app's updated icon is recolored again; unchanged ones are skipped.
+        bitmap = (apps / "bitmap.svg").stat().st_mtime_ns
+        vector = data / "icons/hicolor/scalable/apps/vector.svg"
+        vector.write_text('<svg fill="#0088ff"/>')
+        os.utime(vector, ns=((apps / "vector.svg").stat().st_mtime_ns + 10**9,) * 2)
+        paletti.recolor_other_apps(theme, "#e6e6e6", 0.0, grayscale=True)
+        assert paletti.gray("0088ff") in (apps / "vector.svg").read_text()
+        assert (apps / "bitmap.svg").stat().st_mtime_ns == bitmap
+        assert sorted(p.name for p in apps.iterdir()) == ["bitmap.svg", "vector.svg"]  # no temp files left
     finally:
         for k, v in saved.items():
             os.environ.pop(k, None) if v is None else os.environ.update({k: v})

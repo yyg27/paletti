@@ -399,15 +399,20 @@ def recolor_other_apps(theme, accent, tint, grayscale):
         source = find_app_icon(name)
         if source is None:
             continue
+        target = theme / f"scalable/apps/{name}.svg"  # -dark links this folder to here
+        # The theme is named after its accent and tint, so an icon newer than its source is done.
+        if target.exists() and target.stat().st_mtime_ns >= source.stat().st_mtime_ns:
+            continue
         if source.suffix == ".svg":
             data = HEX.sub(lambda m: b"#" + recolor(m.group(1).decode().lower()).encode(), source.read_bytes())
         else:
             data = recolor_png(source, recolor)
-        target = theme / f"scalable/apps/{name}.svg"  # -dark links this folder to here
-        if not target.exists() or target.read_bytes() != data:
-            target.unlink(missing_ok=True)  # never write through a hard link into the base copy
-            target.write_bytes(data)
-            changed = True
+        tmp = target.with_name(f".{target.name}.paletti")
+        tmp.write_bytes(data)
+        # Whole or not at all: a stopped job leaves no half icon the check above would keep.
+        # A new file, too, never written through a hard link into the base copy.
+        os.replace(tmp, target)
+        changed = True
     if changed and shutil.which("gtk-update-icon-cache"):
         # GTK only sees icons its cache lists. The cache is a hard link into the shared
         # base copy, so it is unlinked first and written anew.
