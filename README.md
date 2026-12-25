@@ -32,6 +32,7 @@ More themes are one TOML file each, see [Palettes](#palettes).
 | Part | How |
 | --- | --- |
 | Top bar, quick settings, calendar, menus, dialogs, OSD, Alt+Tab, notifications | Generates an `Islands` GNOME Shell theme from `shell.css` (island-style top bar) |
+| App tray icons in the top bar (AppIndicator extension) | The Paletti extension tints them to the top bar's icon color |
 | GTK 4 / libadwaita apps | Writes `~/.config/gtk-4.0/gtk.css` from `gtk4.css` |
 | GTK 3 apps (with `adw-gtk3`) | Writes `~/.config/gtk-3.0/gtk.css` from `gtk3.css` |
 | Flatpak apps | `--install` shares both `gtk.css` folders with them, read-only (`flatpak override --user --filesystem=xdg-config/gtk-4.0:ro`, the same for gtk-3.0), so they get the same colors |

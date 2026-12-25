@@ -6,6 +6,7 @@
 //       --method io.paletti.Transition.Reload 350 800
 // It also adds a Paletti tile to Quick Settings: click for the next palette,
 // open the menu to pick one. Themes are still applied by the paletti script.
+// And it tints AppIndicator's tray icons to the top bar's icon color.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -37,6 +38,12 @@ const HOME = GLib.get_home_dir();
 const PALETTI = `${HOME}/.local/bin/paletti`; // the Shell's PATH may not have ~/.local/bin
 const STATE = `${HOME}/.local/state/paletti/current`;
 const ICON = 'color-select-symbolic';
+const TINT = 'paletti-tint';
+
+// AppIndicator's tray icons (its statusArea roles start with appindicator-).
+const trayIcons = () => Object.entries(Main.panel.statusArea)
+    .filter(([role, indicator]) => role.startsWith('appindicator-') && indicator)
+    .map(([, indicator]) => indicator);
 
 // catppuccin-mocha -> Catppuccin Mocha
 const title = name => name.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
@@ -132,9 +139,36 @@ export default class PalettiExtension extends Extension {
 
         this._indicator = new PalettiIndicator();
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);
+
+        for (const box of [Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            box.connectObject('child-added', () => this._tintTrayIcons(), this);
+        this._tintTrayIcons();
+    }
+
+    // Tray icons are full-color pictures, so the theme's icon color can't reach
+    // them: tint them to their panel button's color, again on every theme reload.
+    _tintTrayIcons() {
+        for (const indicator of trayIcons()) {
+            const icon = indicator._icon;
+            if (!icon || icon.get_effect(TINT))
+                continue;
+            const tint = () => indicator._icon?.get_effect(TINT)?.set_tint(
+                indicator.get_theme_node().get_foreground_color());
+            icon.add_effect_with_name(TINT, new Clutter.ColorizeEffect());
+            indicator.connectObject('style-changed', tint, this);
+            if (indicator.get_stage())
+                tint();
+        }
     }
 
     disable() {
+        for (const box of [Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            box.disconnectObject(this);
+        for (const indicator of trayIcons()) {
+            indicator.disconnectObject(this);
+            indicator._icon?.remove_effect_by_name(TINT);
+        }
+
         this._indicator.quickSettingsItems.forEach(item => item.destroy());
         this._indicator.destroy();
         this._indicator = null;
