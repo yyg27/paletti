@@ -652,6 +652,10 @@ def test_broken_config(tmp):
     paletti.CONFIG = tmp / "config.toml"
     paletti.CONFIG.write_text('wallpaper = "chosen\n')
     assert paletti.load_config() is None
+    for wrong in ['nord = "~/a.png"', 'nord = [1]']:  # one path without a list, a number
+        paletti.CONFIG.write_text(f"[wallpapers]\n{wrong}\n")
+        assert paletti.load_config() is None
+    paletti.CONFIG.write_text('wallpaper = "chosen\n')
     paletti.apply_wallpaper("dracula", {})  # skipped, no crash
     paletti.STATE = tmp / "current"
     paletti.STATE.write_text("dracula")

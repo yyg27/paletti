@@ -786,9 +786,14 @@ def gdm_outdated():
 def load_config():
     """None when the file is broken; the error is shown, since shortcuts have no terminal."""
     try:
-        return tomllib.loads(CONFIG.read_text()) if CONFIG.exists() else {}
-    except tomllib.TOMLDecodeError as e:
-        message = f"{CONFIG} is not valid TOML, wallpaper left alone: {e}"
+        config = tomllib.loads(CONFIG.read_text()) if CONFIG.exists() else {}
+        wallpapers = config.get("wallpapers", {})
+        if not (isinstance(wallpapers, dict) and all(isinstance(paths, list) and all(isinstance(p, str) for p in paths)
+                                                     for paths in wallpapers.values())):
+            raise ValueError('[wallpapers] needs a list of paths per palette, like nord = ["~/a.png"]')
+        return config
+    except ValueError as e:  # TOMLDecodeError is one too
+        message = f"{CONFIG} is broken, wallpaper left alone: {e}"
         print(message, file=sys.stderr)
         sh("notify-send", "-a", "Paletti", "Paletti config error", message)
         return None
