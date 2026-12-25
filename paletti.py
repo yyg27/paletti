@@ -981,8 +981,12 @@ def uninstall():
     for profile in firefox_profiles():  # user.js keeps the pref: it only allows a userChrome.css
         restore_generated(profile / "chrome/userChrome.css")
     current = saved_name()
-    palette = load(current if current in names() else names()[0])  # VS Code: only to take paletti's colors out
-    for folder in VSCODE_DIRS:
+    try:  # VS Code: only to take paletti's colors out
+        palette = load(current if current in names() else names()[0])
+    except SystemExit as e:  # a broken palette keeps its VS Code colors; the rest still goes
+        print(f"VS Code colors left as they are: {e}", file=sys.stderr)
+        palette = None
+    for folder in VSCODE_DIRS if palette else []:
         backup = folder / "settings.json.before-paletti"
         try:
             theme = json.loads(backup.read_text() or "{}").get("workbench.colorTheme", "Default Dark Modern")

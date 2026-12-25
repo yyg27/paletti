@@ -501,6 +501,24 @@ def test_uninstall(tmp):
     assert ("gsettings", "reset", "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/abc/", "palette") in calls
 
 
+def test_uninstall_broken_palette(tmp):
+    """A broken current palette does not stop --uninstall halfway."""
+    paletti.sh = lambda *cmd: "[]" if cmd[-1] in ("enabled-extensions", "custom-keybindings") else ""
+    paletti.HOME, paletti.EXTENSIONS, paletti.GDM_HOME = tmp, tmp / "extensions", tmp / "no-gdm"
+    paletti.THEME_CSS, paletti.STATE = tmp / "themes/Islands/gnome-shell/gnome-shell.css", tmp / "state/current"
+    paletti.GTK_CSS = {}
+    paletti.PALETTES = tmp / "palettes"
+    paletti.PALETTES.mkdir()
+    (paletti.PALETTES / "broken.toml").write_text('name = "Broken"\n')
+    paletti.STATE.parent.mkdir()
+    paletti.STATE.write_text("broken")
+    try:
+        paletti.uninstall()
+    finally:
+        paletti.PALETTES = paletti.HERE / "palettes"
+    assert not paletti.STATE.parent.exists()  # the last step ran
+
+
 def test_text_editor(tmp):
     """Every palette's scheme loads in GtkSourceView with the palette's colors, and is chosen by id."""
     import gi
@@ -625,7 +643,7 @@ if __name__ == "__main__":
     for test in [test_variants, test_papirus, test_tela, test_wallpaper, test_interrupted_swap,
                  test_broken_palette, test_broken_config, test_gtk_backup, test_firefox, test_tela_cleanup, test_swatches, test_gdm,
                  test_other_apps, test_gdm_outdated, test_text_editor,
-                 test_vscode, test_install_gdm, test_stale_reminder, test_ptyxis, test_uninstall]:
+                 test_vscode, test_install_gdm, test_stale_reminder, test_ptyxis, test_uninstall, test_uninstall_broken_palette]:
         with tempfile.TemporaryDirectory() as tmp:
             paletti.ICON_DIRS = [Path(tmp)]
             paletti.FIREFOX_DIRS = [Path(tmp) / "firefox"]  # apply never touches the real profile
