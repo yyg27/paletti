@@ -275,12 +275,13 @@ def test_firefox(tmp):
         (root / profile).mkdir(parents=True)
     (root / "installs.ini").write_text("[Install4F96D1932A9F858E]\nDefault=abc.default-release\nLocked=1\n")
     user_js = root / "abc.default-release/user.js"
-    user_js.write_text('user_pref("browser.startup.page", 3);\n')
+    user_js.write_text('user_pref("browser.startup.page", 3);\n// last line, no newline')
     for name in ["dracula", "nord"]:
         paletti.apply(name)
     css = (root / "abc.default-release/chrome/userChrome.css").read_text()
     assert css.startswith("/* paletti-generated (Nord)") and "$" not in css
     assert user_js.read_text().count("legacyUserProfileCustomizations") == 1
+    assert any(line.startswith('user_pref("toolkit.legacy') for line in user_js.read_text().splitlines())
     assert user_js.read_text().startswith('user_pref("browser.startup.page", 3);')
     assert not (root / "old.default/chrome").exists()  # not the profile Firefox starts with
 

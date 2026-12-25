@@ -526,7 +526,7 @@ def apply(name):
         pref = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
         if pref not in (user_js.read_text() if user_js.exists() else ""):
             with user_js.open("a") as f:  # appended, the user's own prefs stay
-                f.write(pref + "\n")
+                f.write("\n" + pref + "\n")  # own line: a last // comment without a newline would hide it
 
     apply_vscode(palette)
     apply_text_editor(name, palette)
