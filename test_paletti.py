@@ -359,6 +359,14 @@ def test_vscode(tmp):
     paletti.apply_vscode(redemption)
     assert list(json.loads(settings.read_text())["workbench.colorCustomizations"]) == [scope]
 
+    # A settings.json linked from a dotfiles folder stays a link; the file it points to changes.
+    dotfiles = tmp / "dotfiles/settings.json"
+    dotfiles.parent.mkdir()
+    shutil.move(settings, dotfiles)
+    settings.symlink_to(dotfiles)
+    paletti.apply_vscode(paletti.load("nord"))
+    assert settings.is_symlink() and json.loads(dotfiles.read_text())["workbench.colorTheme"] == "Nord"
+
 
 def test_swatches(tmp):
     """Every palette has accent swatches; a broken file gets none instead of breaking the menu."""

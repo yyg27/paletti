@@ -606,9 +606,10 @@ def apply_vscode(palette, folders=None):
         for key in sections:
             if not settings[key]:
                 del settings[key]
-        tmp = target.with_name(".settings.json.paletti")
+        real = target.resolve()  # a dotfiles link stays a link
+        tmp = real.with_name(".settings.json.paletti")
         tmp.write_text(json.dumps(settings, indent=4) + "\n")
-        os.replace(tmp, target)  # VS Code watches the file; it never sees half of it
+        os.replace(tmp, real)  # VS Code watches the file; it never sees half of it
 
 
 def apply_text_editor(name, palette):
