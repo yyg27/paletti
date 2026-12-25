@@ -893,6 +893,8 @@ def set_wallpaper_mode(mode):
 
 def next_name():
     all_names = names()
+    if not all_names:
+        sys.exit(f"No palettes in {PALETTES}.")
     current = saved_name()
     i = all_names.index(current) if current in all_names else -1
     return all_names[(i + 1) % len(all_names)]
@@ -999,7 +1001,7 @@ def uninstall():
         restore_generated(profile / "chrome/userChrome.css")
     current = saved_name()
     try:  # VS Code: only to take paletti's colors out
-        palette = load(current if current in names() else names()[0])
+        palette = load(current if current in names() else names()[0]) if names() else None
     except SystemExit as e:  # a broken palette keeps its VS Code colors; the rest still goes
         print(f"VS Code colors left as they are: {e}", file=sys.stderr)
         palette = None

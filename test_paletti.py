@@ -520,7 +520,7 @@ def test_uninstall(tmp):
 
 
 def test_uninstall_broken_palette(tmp):
-    """A broken current palette does not stop --uninstall halfway."""
+    """A broken current palette, or none at all, does not stop --uninstall halfway."""
     paletti.sh = lambda *cmd: "[]" if cmd[-1] in ("enabled-extensions", "custom-keybindings") else ""
     paletti.HOME, paletti.EXTENSIONS, paletti.GDM_HOME = tmp, tmp / "extensions", tmp / "no-gdm"
     paletti.THEME_CSS, paletti.STATE = tmp / "themes/Islands/gnome-shell/gnome-shell.css", tmp / "state/current"
@@ -532,9 +532,16 @@ def test_uninstall_broken_palette(tmp):
     paletti.STATE.write_text("broken")
     try:
         paletti.uninstall()
+        assert not paletti.STATE.parent.exists()  # the last step ran
+        (paletti.PALETTES / "broken.toml").unlink()  # and no palettes at all
+        paletti.uninstall()
+        try:
+            paletti.next_name()
+            raise AssertionError("next_name without palettes")
+        except SystemExit as e:
+            assert "No palettes" in str(e)
     finally:
         paletti.PALETTES = paletti.HERE / "palettes"
-    assert not paletti.STATE.parent.exists()  # the last step ran
 
 
 def test_text_editor(tmp):
