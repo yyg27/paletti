@@ -62,6 +62,9 @@ def test_papirus(icons):
         # Color-named links never move.
         assert os.readlink(places / "folder-green-desktop.svg") == "user-green-desktop.svg"
         assert os.readlink(places / "folder-violet-desktop.svg") == "user-violet-desktop.svg"
+    (places / "folder.svg").unlink()
+    os.symlink("custom.svg", places / "folder.svg")  # not one of Papirus' colors
+    assert "icons unchanged" in paletti.recolor_icons(["violet"], "#000000")
 
 
 def test_tela(icons):

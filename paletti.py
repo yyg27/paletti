@@ -457,7 +457,10 @@ def recolor_icons(colors, accent, tint=0.0, grayscale=False):
     root = path.resolve().parent
     probe = root / "Papirus/48x48/places/folder.svg"
     if probe.is_symlink():
-        current = re.match(r"folder-(\w+)\.svg", os.readlink(probe)).group(1)
+        match = re.search(r"(?:^|/)folder-(\w+)\.svg$", os.readlink(probe))
+        if match is None:  # pointed elsewhere by hand or another tool
+            return f"Papirus folder.svg points to {os.readlink(probe)}, icons unchanged."
+        current = match.group(1)
         new = next((c for c in colors if (probe.parent / f"folder-{c}.svg").exists()), None)
         if new is None:
             return f"Papirus has no {'/'.join(colors)} folders, icons unchanged."
