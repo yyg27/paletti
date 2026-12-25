@@ -784,7 +784,8 @@ def save_config(config):
     # shortcut: rewrites the file, so hand-written comments in it are lost; keep them once someone asks.
     lines = [f'wallpaper = "{config.get("wallpaper", "default")}"   # default | chosen | keep', "",
              "[wallpapers]   # your own wallpapers per palette, cycled with Super+Shift+Y"]
-    lines += [f"{name} = {json.dumps(paths)}" for name, paths in config.get("wallpapers", {}).items()]
+    # Not ASCII-escaped: an emoji would become \ud83c\udf32, which TOML refuses.
+    lines += [f"{name} = {json.dumps(paths, ensure_ascii=False)}" for name, paths in config.get("wallpapers", {}).items()]
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text("\n".join(lines) + "\n")
 

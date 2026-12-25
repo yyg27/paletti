@@ -641,6 +641,9 @@ def test_broken_config(tmp):
         raise AssertionError("broken config was saved over")
     except SystemExit:
         assert paletti.CONFIG.read_text() == 'wallpaper = "chosen\n'
+    wallpapers = {"nord": ["~/Pictures/🌲 orman \"kar\".png"]}  # saved so it reads back
+    paletti.save_config({"wallpaper": "chosen", "wallpapers": wallpapers})
+    assert paletti.load_config()["wallpapers"] == wallpapers
 
 
 def test_adwaita():
