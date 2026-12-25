@@ -186,6 +186,11 @@ def ext_gsettings(uuid, *args):
         sh("gsettings", "--schemadir", str(schemas), *args)
 
 
+def gsettings_list(schema, key):
+    """A string list setting; gsettings prints an empty one as @as []."""
+    return ast.literal_eval(sh("gsettings", "get", schema, key).removeprefix("@as "))
+
+
 def find_icon_theme(name):
     return next((d / name for d in ICON_DIRS if (d / name).is_dir()), None)
 
@@ -917,7 +922,7 @@ def install():
         extension.unlink()
     if not extension.exists():
         extension.symlink_to(HERE / "extension")
-    enabled = ast.literal_eval(sh("gsettings", "get", "org.gnome.shell", "enabled-extensions").removeprefix("@as "))
+    enabled = gsettings_list("org.gnome.shell", "enabled-extensions")
     if EXTENSION_UUID not in enabled:
         sh("gsettings", "set", "org.gnome.shell", "enabled-extensions", str(enabled + [EXTENSION_UUID]))
 
@@ -925,7 +930,7 @@ def install():
     shortcuts = [(KEYBINDING_PATH, "Paletti", str(link), "<Super>y"),
                  (WALLPAPER_KEYBINDING_PATH, "Paletti wallpaper",
                   f"{link} --next-wallpaper", "<Super><Shift>y")]
-    paths = ast.literal_eval(sh("gsettings", "get", KEYBINDING_SCHEMA, "custom-keybindings").removeprefix("@as "))
+    paths = gsettings_list(KEYBINDING_SCHEMA, "custom-keybindings")
     new_paths = [path for path, *_ in shortcuts if path not in paths]
     if new_paths:
         sh("gsettings", "set", KEYBINDING_SCHEMA, "custom-keybindings", str(paths + new_paths))
@@ -970,11 +975,11 @@ def uninstall():
         link.unlink()
     if (EXTENSIONS / EXTENSION_UUID).is_symlink():
         (EXTENSIONS / EXTENSION_UUID).unlink()
-    enabled = ast.literal_eval(sh("gsettings", "get", "org.gnome.shell", "enabled-extensions").removeprefix("@as "))
+    enabled = gsettings_list("org.gnome.shell", "enabled-extensions")
     if EXTENSION_UUID in enabled:
         sh("gsettings", "set", "org.gnome.shell", "enabled-extensions", str([e for e in enabled if e != EXTENSION_UUID]))
     ours = [KEYBINDING_PATH, WALLPAPER_KEYBINDING_PATH]
-    paths = ast.literal_eval(sh("gsettings", "get", KEYBINDING_SCHEMA, "custom-keybindings").removeprefix("@as "))
+    paths = gsettings_list(KEYBINDING_SCHEMA, "custom-keybindings")
     if any(path in paths for path in ours):
         sh("gsettings", "set", KEYBINDING_SCHEMA, "custom-keybindings", str([p for p in paths if p not in ours]))
     for path in ours:
