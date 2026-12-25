@@ -220,6 +220,11 @@ def app_recolor(accent, tint, grayscale):
     return gray if grayscale else lambda h: mix(h, accent, tint)
 
 
+def is_tela(theme):
+    """Tela-circle or one of paletti's recolored copies of it."""
+    return theme in ("Tela-circle", "Tela-circle-dark") or theme.startswith("Tela-circle-paletti")
+
+
 def tela_name(accent, tint, grayscale=False):
     return f"Tela-circle-paletti-{accent[1:].lower()}-t{round(tint * 100)}" + ("-gray" if grayscale else "")
 
@@ -428,7 +433,7 @@ def recolor_icons(colors, accent, tint=0.0, grayscale=False):
         theme = ICON_THEME_SWAP.read_text().strip()
     if theme.lower().startswith("adwaita"):
         return None  # Adwaita folders already follow the GNOME accent color.
-    if theme in ("Tela-circle", "Tela-circle-dark") or theme.startswith("Tela-circle-paletti"):
+    if is_tela(theme):
         message = recolor_tela(accent, tint, grayscale)
         if message is None:
             recolor_other_apps(ICON_DIRS[0] / tela_name(accent, tint, grayscale), accent, tint, grayscale)
@@ -1028,7 +1033,7 @@ def uninstall():
 def prebuild_icons():
     """Builds the Tela copy of every palette ahead, when Tela is the icon theme."""
     theme = sh("gsettings", "get", "org.gnome.desktop.interface", "icon-theme").strip("'")
-    if theme not in ("Tela-circle", "Tela-circle-dark") and not theme.startswith("Tela-circle-paletti"):
+    if not is_tela(theme):
         return
     for name in names():
         recolor_tela(*icon_args(load(name)))
